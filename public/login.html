@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>FibraFlow · Sign in</title>
+<style>
+:root{--bg:#f4f6f1;--card:#fff;--ink:#1d2a1f;--mut:#667366;--line:#dfe5da;--pri:#2f6b3a;--on:#fff;--bad:#b42318;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a14;--card:#1b261e;--ink:#e8efe6;--mut:#9fb0a0;--line:#2c3b2f;--pri:#6fbf7d;--on:#10200f;--bad:#f28b82;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121a14;--card:#1b261e;--ink:#e8efe6;--mut:#9fb0a0;--line:#2c3b2f;--pri:#6fbf7d;--on:#10200f;--bad:#f28b82;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+form{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:40px 34px;width:100%;max-width:400px}
+.brand{font-size:30px;font-weight:700;color:var(--pri);text-align:center}.sub{color:var(--mut);text-align:center;margin:2px 0 28px}
+label{font-size:12px;color:var(--mut)}input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;margin:6px 0 18px}
+button{width:100%;background:var(--pri);color:var(--on);border:0;border-radius:8px;padding:12px;font:inherit;font-weight:600;cursor:pointer}button:disabled{opacity:.6}
+#e{color:var(--bad);min-height:20px;margin:0 0 12px;text-align:center;font-size:14px}.f{color:var(--mut);font-size:12px;text-align:center;margin-top:18px}
+</style></head><body>
+<form id="f"><div class="brand">FibraFlow</div><div class="sub">Sisal production &amp; stock management</div>
+<label for="u">Username</label><input id="u" autocomplete="username" autocapitalize="none" required autofocus>
+<label for="p">Password</label><input id="p" type="password" autocomplete="current-password" required>
+<div id="e" role="alert"></div><button id="b">Sign in</button>
+<div class="f">Forgot your password? Ask your super admin to reset it.</div></form>
+<script>
+document.getElementById("f").onsubmit=async ev=>{ev.preventDefault();const e=document.getElementById("e"),b=document.getElementById("b");e.textContent="";b.disabled=true;
+try{const r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:document.getElementById("u").value,password:document.getElementById("p").value})});
+const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Sign in failed");location.href="/"}catch(x){e.textContent=x.message;b.disabled=false}};
+</script></body></html>

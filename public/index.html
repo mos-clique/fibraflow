@@ -1,0 +1,224 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>FibraFlow</title>
+<style>
+:root{--bg:#f4f6f1;--card:#fff;--ink:#1d2a1f;--mut:#667366;--line:#dfe5da;--pri:#2f6b3a;--on:#fff;--soft:#e4efe0;--warn:#b45309;--bad:#b42318;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a14;--card:#1b261e;--ink:#e8efe6;--mut:#9fb0a0;--line:#2c3b2f;--pri:#6fbf7d;--on:#10200f;--soft:#23352a;--warn:#f0a95b;--bad:#f28b82;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121a14;--card:#1b261e;--ink:#e8efe6;--mut:#9fb0a0;--line:#2c3b2f;--pri:#6fbf7d;--on:#10200f;--soft:#23352a;--warn:#f0a95b;--bad:#f28b82;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{display:flex;min-height:100vh}
+aside{width:225px;flex:none;background:var(--card);border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:10px;position:sticky;top:0;height:100vh}
+.brand{font-weight:700;font-size:20px;color:var(--pri);padding:0 8px 2px}.sub{color:var(--mut);font-size:12px;padding:0 8px 12px}
+aside button{all:unset;cursor:pointer;padding:12px 14px;border-radius:10px;color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:10px}.nb{background:#25d366;color:#fff;border-radius:99px;min-width:22px;height:22px;padding:0 7px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--card)}aside button:hover{background:var(--soft)}aside button.on{background:var(--pri);color:var(--on);font-weight:600}
+.me{margin-top:auto;font-size:12px;color:var(--mut);padding:8px}
+main{flex:1;padding:36px 40px;min-width:0;max-width:1100px}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 8px}.lead{color:var(--mut);margin:2px 0 0}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:30px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px;margin-bottom:28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px}.grid .card{margin:0}
+input,select,textarea{font:inherit;resize:vertical;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;margin:4px 0}
+label{font-size:12px;color:var(--mut)}
+.btn{background:var(--pri);color:var(--on);border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer}.btn.sec{background:var(--soft);color:var(--ink)}.btn.x{background:none;color:var(--bad);padding:2px 8px}
+.row{display:flex;gap:14px;align-items:end;flex-wrap:wrap}.row>*{flex:1;min-width:110px}.row .btn{flex:none}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th{background:var(--soft);font-weight:600}th:first-child,td:first-child{text-align:left}tr.t td{font-weight:700;background:var(--soft)}
+.b{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--soft)}.b.sent{color:var(--warn)}.b.verified{color:var(--pri)}.b.discrepancy{color:var(--bad)}
+.tabs{display:flex;gap:10px;margin-bottom:22px;flex-wrap:wrap}.mut{color:var(--mut)}.kpi{font-size:24px;font-weight:700}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:99px;display:none;z-index:9}
+@media(max-width:760px){#app{flex-direction:column}aside{width:100%;height:auto;position:static;flex-direction:row;overflow-x:auto;align-items:center;padding:12px}.brand,.sub{display:none}.me{margin:0 0 0 auto;white-space:nowrap}aside button{white-space:nowrap}main{padding:20px 16px}}
+.po,#dn{display:none}#dn{color:#000;background:#fff;font:14px/1.4 system-ui,sans-serif}#dn table{width:100%;border-collapse:collapse;margin:14px 0}#dn td,#dn th{border:1px solid #000;padding:8px;text-align:left;white-space:normal;background:#fff;color:#000}.dnt{font-size:22px;font-weight:700}.sg{display:flex;justify-content:space-between;gap:20px;margin-top:60px}
+@page rep{size:A4 landscape}@page{margin:12mm}
+@media print{:root:root:root{--bg:#fff;--card:#fff;--ink:#000;--mut:#444;--line:#999;--soft:#eee;--pri:#000;--on:#fff;color-scheme:light}body{background:#fff!important}aside,.noprint,#toast{display:none!important}main{padding:0;max-width:none}.card{border:0;padding:0 0 10px}.rpt{page:rep}.po{display:block;margin-bottom:8px}table{font-size:11px}th,td{padding:4px 6px}body.pn #app{display:none}body.pn #dn{display:block}}
+.me a{color:var(--pri)}</style></head><body><div id="app"><main>Loading FibraFlow…</main></div><div id="toast"></div><div id="dn"></div>
+<script>
+const E=i=>document.getElementById(i),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const G=["UG","SSUG","UF","TOW"],N=x=>Math.round((+x||0)*1000)/1000,f3=x=>N(x).toFixed(3),z=x=>x?f3(x):"–";
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),TODAY=iso(new Date());
+const addD=(s,n)=>{const d=new Date(s+"T00:00:00");d.setDate(d.getDate()+n);return iso(d)};
+const dd=x=>typeof x.data==="function"?x.data():x.data;
+const LBL={harvest:["Harvest","m"],decort:["Decortication","m"],drying:["Drying (wet fibre)","t"],brush:["Brush room","t"],grade:["Grading","t"]};
+const NAV={admin:[["team","Team"],["pe","Production · Entries"],["ps","Production · Stock & delivery"],["ki","Packaging · Inbox"],["kp","Packaging · Pressing"],["rep","Reports"]],
+production:[["pe","Daily entries"],["ps","Stock & delivery notes"],["rep","Reports"]],packaging:[["ki","Delivery note inbox"],["kp","Pressing & stock"],["rep","Reports"]]};
+let S={prod:[],notes:[],pack:[],members:[],users:[],open:{}},db,user,uid,owner=false,ready=false,view="",date=TODAY,tab=1;
+const mon=()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return iso(d)};
+let rp={from:TODAY.slice(0,8)+"01",to:TODAY};
+const toast=m=>{const t=E("toast");t.textContent=m;t.style.display="block";clearTimeout(t._t);t._t=setTimeout(()=>t.style.display="none",2800)};
+const role=()=>ME&&ME.role;
+const sum=(a,f)=>N(a.filter(f).reduce((s,p)=>s+(p.qty||0),0));
+const moved=(g,f)=>N(S.notes.filter(n=>f(n.date)).reduce((s,n)=>s+((n.items||{})[g]||0),0));
+const made=(g,f)=>sum(S.prod,p=>p.type==="grade"&&p.grade===g&&f(p.date));
+const stock=g=>N((S.open[g]||0)+made(g,()=>1)-moved(g,()=>1));
+const rem=id=>{const h=S.prod.find(p=>p.id===id);return h?N(h.qty-sum(S.prod,p=>p.type==="decort"&&p.ref===id)):0};
+const hl=id=>{const h=S.prod.find(p=>p.id===id);return h?`${h.date}${h.note?" · "+h.note:""} (${h.qty} m)`:"?"};
+const head=(t,s,extra="")=>`<div class="top"><div><h1>${t}</h1><p class="lead">${s}</p></div><div>${extra}</div></div>`;
+const badge=s=>`<span class="b ${esc(s)}">${esc(s)}</span>`;
+
+/* ---------- data ---------- */
+let ME=null,last="";
+async function api(m,u,b){const r=await fetch(u,{method:m,headers:{"Content-Type":"application/json"},credentials:"same-origin",body:b?JSON.stringify(b):undefined});if(r.status===401){location.href="/login.html";throw new Error("Session expired")}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Request failed");return j}
+db={collection:c=>({add:async d=>{const r=await api("POST","/api/col/"+c,d);await sync();return r}}),doc:p=>{const[c,i]=p.split("/");return{delete:async()=>{await api("DELETE",`/api/doc/${c}/${i}`);await sync()},set:async d=>{await api("PUT",`/api/doc/${c}/${i}`,d);await sync()},update:async d=>{await api("PATCH",`/api/doc/${c}/${i}`,d);await sync()}}}};
+async function sync(){try{const j=await api("GET","/api/sync"),k=JSON.stringify(j);if(k===last)return;last=k;S.prod=j.prod;S.notes=j.notes;S.pack=j.pack;S.open=j.open||{};S.users=j.users||[];ready=true;refresh()}catch(e){}}
+async function boot(){try{ME=await api("GET","/api/me")}catch(e){return}uid=ME.id;owner=ME.role==="admin";await sync();setInterval(sync,4000)}
+let pend=false;
+function refresh(){if(!ready)return;const tt=(NAV[role()]||[]).reduce((s,n)=>s+cn(n[0]),0);if(seen!=null&&tt>seen)toast("New notification – check the menu");seen=tt;const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&a.value){pend=true;return}render()}
+async function put(fn){try{await fn();return 1}catch(e){toast("Could not save: "+(e.message||e.code||"error"))}}
+const del=(c,id)=>put(()=>db.doc(c+"/"+id).delete());
+
+/* ---------- shell ---------- */
+let seen=null;
+const cn=v=>v==="ps"?S.notes.filter(x=>x.disc&&x.disc.state==="sent").length:v==="ki"?S.notes.filter(x=>x.status==="sent"||(x.status==="discrepancy"&&!x.disc)).length:0;
+const cnt=v=>{const n=cn(v);return n?`<span class=nb>${n>99?"99+":n}</span>`:""};
+function render(){
+ const r=role(),m=document.querySelector("main");
+ if(!r){document.getElementById("app").innerHTML=`<main><div class=card style="max-width:520px;margin:60px auto"><div class=brand>FibraFlow</div><h2>Awaiting assignment</h2><p>You’re signed in, but the super admin hasn’t assigned you to the Production or Packaging team yet. Please ask them to add you, then reopen this page.</p></div></main>`;return}
+ const nav=NAV[r];if(!nav.some(n=>n[0]===view))view=nav[0][0];
+ const P={team,pe,ps,ki,kp,rep}[view];
+ document.getElementById("app").innerHTML=`<aside><div class=brand>FibraFlow</div><div class=sub>Sisal management · ${r==="admin"?"Super admin":r[0].toUpperCase()+r.slice(1)+" team"}</div>${nav.map(n=>`<button class="${n[0]===view?"on":""}" onclick="go('${n[0]}')">${n[1]}${cnt(n[0])}</button>`).join("")}<div class=me><b>${esc(ME.name)}</b><br><a href=# onclick="chpw();return false">Change password</a> · <a href=# onclick="logout();return false">Sign out</a></div></aside><main>${P()}</main>`;
+ if(view==="team")names();
+}
+function go(v){view=v;pend=false;render();scrollTo(0,0)}
+function setDate(v){if(v){date=v;render()}}
+
+/* ---------- production ---------- */
+const stage=(t,n,title,fields)=>`<div class=card><h2>${n} · ${title}</h2>${fields}<button class=btn style="margin-top:8px" onclick="add('${t}')">Save</button></div>`;
+const qin=(t,u,ph)=>`<label>${ph}</label><input id="q-${t}" type=number min=0 step=any placeholder="${u}">`;
+function pe(){
+ const day=S.prod.filter(p=>p.date===date).sort((a,b)=>a.at-b.at);
+ const hv=S.prod.filter(p=>p.type==="harvest"&&rem(p.id)>0).sort((a,b)=>b.date.localeCompare(a.date));
+ return head("Daily production","Record each stage of the sisal process for the selected day.",`<label>Date</label><input type=date id=dt value="${date}" onchange="setDate(this.value)">`)+
+ `<div class=grid>`+
+ stage("harvest",1,"Harvest",qin("harvest","meters","Meters harvested")+`<label>Field / block (optional)</label><input id=n-harvest maxlength=60>`)+
+ stage("decort",2,"Decortication",`<label>From harvest</label><select id=r-decort><option value="">Select harvest…</option>${hv.map(h=>`<option value="${esc(h.id)}">${esc(hl(h.id))} · ${rem(h.id)} m left</option>`).join("")}</select>`+qin("decort","meters","Meters decorticated"))+
+ stage("drying",3,"Drying",qin("drying","tons","Wet loose fibre put to dry (tons)"))+
+ stage("brush",4,"Brush room",qin("brush","tons","Fibre brushed (tons)"))+
+ stage("grade",5,"Sorting & grading",`<label>Grade</label><select id=g-grade>${G.map(g=>`<option>${g}</option>`).join("")}</select>`+qin("grade","tons","Tons sorted"))+
+ `</div><div class=card style="margin-top:16px"><h2>Entries for ${esc(date)}</h2>${day.length?`<div class=sc><table><tr><th>Stage</th><th>Details</th><th>Qty</th><th></th></tr>${day.map(p=>`<tr><td>${LBL[p.type][0]}</td><td style="text-align:left">${esc(p.type==="grade"?p.grade:p.type==="decort"?hl(p.ref):p.note||"")}</td><td>${f3(p.qty)} ${LBL[p.type][1]}</td><td><button class="btn x" onclick="del('prod','${esc(p.id)}')">Delete</button></td></tr>`).join("")}</table></div>`:"<p class=mut>Nothing recorded for this day yet.</p>"}</div>`;
+}
+async function add(t){
+ const q=+E("q-"+t).value;if(!(q>0))return toast("Enter a quantity above zero");
+ const d={type:t,date,qty:q,by:uid,at:Date.now()};
+ if(t==="grade")d.grade=E("g-grade").value;
+ if(t==="decort"){d.ref=E("r-decort").value;if(!d.ref)return toast("Select a harvest");if(q>rem(d.ref)+1e-9)return toast("Only "+rem(d.ref)+" m left in that harvest")}
+ const n=E("n-"+t);if(n&&n.value)d.note=n.value.slice(0,60);
+ if(await put(()=>db.collection("prod").add(d))){pend=false;toast("Saved");render()}
+}
+
+/* ---------- stock & delivery notes ---------- */
+function ps(){
+ const nl=[...S.notes].sort((a,b)=>b.at-a.at);
+ return head("Stock & delivery notes","Production-site stock and notes sent to the packaging site.")+discCard()+
+ `<div class=card><h2>Opening stock (tons)</h2><p class=mut>Fibre already in store before you began recording in FibraFlow.</p><div class=row>${G.map(g=>`<div><label>${g}</label><input id="o-${g}" type=number min=0 step=any value="${S.open[g]||0}"></div>`).join("")}<button class="btn sec" onclick="saveOpen()">Save</button></div></div>
+ <div class=card><h2>Stock position (tons)</h2><div class=sc><table><tr><th>Grade</th><th>Opening</th><th>Graded</th><th>Dispatched</th><th>In stock</th></tr>${G.map(g=>`<tr><td>${g}</td><td>${f3(S.open[g]||0)}</td><td>${f3(made(g,()=>1))}</td><td>${f3(moved(g,()=>1))}</td><td><b>${f3(stock(g))}</b></td></tr>`).join("")}</table></div></div>
+ <div class=card><h2>New delivery note</h2><div class=row><div><label>Date</label><input id=d-date type=date value="${TODAY}"></div><div><label>Lorry number</label><input id=d-lorry placeholder="T 686 DCW" maxlength=20></div><div><label>Driver (optional)</label><input id=d-driver maxlength=40></div></div><div class=row style="margin-top:6px">${G.map(g=>`<div><label>${g} tons <span class=mut>(max ${f3(stock(g))})</span></label><input id="d-${g}" type=number min=0 step=any></div>`).join("")}<button class=btn onclick="sendNote()">Send to packaging</button></div></div>
+ <div class=card><h2>Sent delivery notes</h2>${nl.length?`<div class=sc><table><tr><th>No.</th><th>Date</th><th>Lorry</th>${G.map(g=>`<th>${g}</th>`).join("")}<th>Total</th><th>Status</th><th></th></tr>${nl.map(n=>`<tr><td>${esc(n.no)}</td><td>${esc(n.date)}</td><td>${esc(n.lorry)}</td>${G.map(g=>`<td>${z((n.items||{})[g])}</td>`).join("")}<td>${f3(n.total)}</td><td>${badge(n.status)}</td><td><button class="btn sec" onclick="pnote('${esc(n.id)}')">Print</button></td></tr>`).join("")}</table></div>`:"<p class=mut>No delivery notes sent yet.</p>"}</div>`;
+}
+const saveOpen=async()=>{const o={};G.forEach(g=>o[g]=N(E("o-"+g).value));if(await put(()=>db.doc("settings/opening").set(o))){pend=false;toast("Opening stock saved")}};
+async function sendNote(){
+ const it={};let tot=0;
+ for(const g of G){const v=+E("d-"+g).value||0;if(v<0)return toast("Quantities cannot be negative");if(v>stock(g)+1e-9)return toast("Not enough "+g+" in stock ("+f3(stock(g))+" t)");it[g]=N(v);tot+=v}
+ const lorry=E("d-lorry").value.trim().toUpperCase();if(!lorry)return toast("Enter the lorry number");if(!tot)return toast("Add at least one grade quantity");
+ const no="DN-"+String(S.notes.length+1).padStart(4,"0");
+ if(await put(()=>db.collection("notes").add({no,date:E("d-date").value||TODAY,lorry,driver:E("d-driver").value.trim().slice(0,40),items:it,total:N(tot),status:"sent",by:uid,at:Date.now()}))){pend=false;toast(no+" sent to packaging");render()}
+}
+
+/* ---------- packaging ---------- */
+function ki(){
+ const nl=[...S.notes].sort((a,b)=>b.at-a.at),np=nl.filter(n=>n.status==="sent").length;
+ return head("Delivery note inbox",np?`${np} note${np>1?"s":""} awaiting your check.`:"All delivery notes have been checked.")+
+ (nl.length?nl.map(n=>{const r=n.receipt,open=n.status==="sent";return `<div class=card><div class=top style="margin:0 0 8px"><div><h2 style="margin:0">${esc(n.no)} · ${esc(n.lorry)}</h2><span class=mut>${esc(n.date)}${n.driver?" · Driver: "+esc(n.driver):""}</span></div><div>${badge(n.status)} <button class="btn sec noprint" onclick="pnote('${esc(n.id)}')">Print</button></div></div>
+ <div class=sc><table><tr><th>Grade</th><th>Declared (t)</th><th>Actual (t)</th></tr>${G.map(g=>`<tr><td>${g}</td><td>${f3((n.items||{})[g])}</td><td>${open?`<input style="width:110px;margin:0" id="a-${esc(n.id)}-${g}" type=number min=0 step=any value="${(n.items||{})[g]||0}">`:f3(((r||{}).actual||{})[g])}</td></tr>`).join("")}</table></div>
+ ${open?`<div class=row style="margin-top:8px"><div><label>Remark (optional)</label><input id="m-${esc(n.id)}" maxlength=120></div><button class=btn onclick="receive('${esc(n.id)}')">Confirm check</button></div>`:(r&&r.remark?`<p class=mut>Remark: ${esc(r.remark)}</p>`:"")+dform(n,"k")}</div>`}).join(""):`<div class=card><p class=mut>No delivery notes received yet.</p></div>`);
+}
+async function receive(id){
+ const n=S.notes.find(x=>x.id===id),a={};let ok=true;
+ for(const g of G){a[g]=N(E(`a-${id}-${g}`).value);if(a[g]<0)return toast("Invalid quantity");if(Math.abs(a[g]-((n.items||{})[g]||0))>0.0005)ok=false}
+ if(await put(()=>db.doc("notes/"+id).update({status:ok?"verified":"discrepancy",receipt:{actual:a,remark:E("m-"+id).value.slice(0,120),date:TODAY,by:uid}}))){pend=false;toast(ok?"Matches the delivery note":"Saved with discrepancy")}
+}
+function kp(){
+ const rec=g=>N(S.notes.reduce((s,n)=>s+(((n.receipt||{}).actual||{})[g]||0),0)*1000),pk=g=>sum(S.pack,p=>p.grade===g),list=[...S.pack].sort((a,b)=>b.at-a.at).slice(0,40);
+ return head("Pressing & stock","Record pressed and packaged fibre available for sale.")+
+ `<div class=card><h2>Stock (kg)</h2><div class=sc><table><tr><th>Grade</th><th>Received</th><th>Awaiting pressing</th><th>Available for sale</th></tr>${G.map(g=>`<tr><td>${g}</td><td>${rec(g).toLocaleString()}</td><td>${Math.max(0,N(rec(g)-pk(g))).toLocaleString()}</td><td><b>${pk(g).toLocaleString()}</b></td></tr>`).join("")}</table></div></div>
+ <div class=card><h2>Add pressed & packaged stock</h2><div class=row><div><label>Date</label><input id=k-date type=date value="${TODAY}"></div><div><label>Grade</label><select id=k-grade>${G.map(g=>`<option>${g}</option>`).join("")}</select></div><div><label>Quantity (kg)</label><input id=k-kg type=number min=0 step=any></div><button class=btn onclick="addPack()">Save</button></div></div>
+ <div class=card><h2>Recent entries</h2>${list.length?`<div class=sc><table><tr><th>Date</th><th>Grade</th><th>Kg</th><th></th></tr>${list.map(p=>`<tr><td>${esc(p.date)}</td><td style="text-align:right">${esc(p.grade)}</td><td>${p.qty.toLocaleString()}</td><td><button class="btn x" onclick="del('pack','${esc(p.id)}')">Delete</button></td></tr>`).join("")}</table></div>`:"<p class=mut>No entries yet.</p>"}</div>`;
+}
+async function addPack(){const q=+E("k-kg").value;if(!(q>0))return toast("Enter kilograms above zero");
+ if(await put(()=>db.collection("pack").add({date:E("k-date").value||TODAY,grade:E("k-grade").value,qty:q,by:uid,at:Date.now()}))){pend=false;toast("Saved");render()}}
+
+function pnote(id){
+ const n=S.notes.find(x=>x.id===id);if(!n)return;const r=n.receipt,a=(r||{}).actual,it=n.items||{};
+ E("dn").innerHTML=`<div style="display:flex;justify-content:space-between"><div><div class=dnt>FibraFlow</div><div>Sisal delivery note</div></div><div style="text-align:right"><div class=dnt>${esc(n.no)}</div><div>Date: ${esc(n.date)}</div></div></div>
+ <table><tr><td><b>From</b></td><td>Production site</td><td><b>To</b></td><td>Packaging site</td></tr><tr><td><b>Lorry</b></td><td>${esc(n.lorry)}</td><td><b>Driver</b></td><td>${esc(n.driver||"–")}</td></tr></table>
+ <table><tr><th>Grade</th><th>Quantity (tons)</th>${a?"<th>Received (tons)</th>":""}</tr>${G.map(g=>`<tr><td>${g}</td><td>${f3(it[g])}</td>${a?`<td>${f3(a[g])}</td>`:""}</tr>`).join("")}<tr><td><b>Total</b></td><td><b>${f3(n.total)}</b></td>${a?`<td><b>${f3(G.reduce((s,g)=>s+(a[g]||0),0))}</b></td>`:""}</tr></table>
+ ${r?`<p>Packaging check: <b>${esc(n.status)}</b>${r.remark?" · "+esc(r.remark):""}</p>`:""}
+ <div class=sg><div>Dispatched by<br><br><br>______________________</div><div>Driver<br><br><br>______________________</div><div>Received by<br><br><br>______________________</div></div>`;
+ document.body.classList.add("pn");window.onafterprint=()=>document.body.classList.remove("pn");setTimeout(()=>window.print(),60);
+}
+
+/* ---------- discrepancy reports ---------- */
+const diffTxt=n=>{const a=(n.receipt||{}).actual||{},it=n.items||{};return G.filter(g=>Math.abs((a[g]||0)-(it[g]||0))>0.0005).map(g=>{const d=N((a[g]||0)-(it[g]||0));return `${g}: declared ${f3(it[g])} t, received ${f3(a[g])} t (${d<0?f3(-d)+" t missing":f3(d)+" t exceeded"})`}).join("\n")};
+function dform(n,side){
+ if(n.status!=="discrepancy")return "";
+ const d=n.disc,bx=`<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px">`,id=esc(n.id);
+ if(d)return bx+`<b>Discrepancy report</b> <span class="b ${d.state==="sent"?"sent":"verified"}">${d.state==="sent"?"Awaiting production":"Acknowledged by production"}</span><p class=mut style="margin-bottom:2px">Missing or exceeded</p><div style="white-space:pre-wrap">${esc(d.text)}</div><p class=mut style="margin-bottom:2px">Changes made by packaging</p><div style="white-space:pre-wrap">${esc(d.changes)}</div>${d.reply?`<p class=mut style="margin-bottom:2px">Production reply</p><div style="white-space:pre-wrap">${esc(d.reply)}</div>`:""}${side==="p"&&d.state==="sent"?`<label>Reply (optional)</label><textarea id="rt-${id}" rows=2 maxlength=300></textarea><button class=btn onclick="ack('${id}')">Acknowledge</button>`:""}</div>`;
+ if(side!=="k")return "";
+ return bx+`<b>Report this discrepancy to production</b><label>What is missing or exceeded</label><textarea id="dt-${id}" rows=3 maxlength=500>${esc(diffTxt(n))}</textarea><label>Changes you have made</label><textarea id="dc-${id}" rows=3 maxlength=500 placeholder="e.g. corrected the count, set aside the extra bales"></textarea><button class=btn style="margin-top:8px" onclick="sendDisc('${id}')">Send to production</button></div>`;
+}
+async function sendDisc(id){
+ const t=E("dt-"+id).value.trim(),c=E("dc-"+id).value.trim();
+ if(!t||!c)return toast("Describe what is missing or exceeded, and the changes you made");
+ if(await put(()=>db.doc("notes/"+id).update({disc:{text:t.slice(0,500),changes:c.slice(0,500),state:"sent",by:uid,at:Date.now()}}))){pend=false;toast("Sent to production");render()}
+}
+async function ack(id){
+ const n=S.notes.find(x=>x.id===id);if(!n||!n.disc)return;
+ if(await put(()=>db.doc("notes/"+id).update({disc:{...n.disc,state:"ack",reply:E("rt-"+id).value.trim().slice(0,300),ackAt:Date.now()}}))){pend=false;toast("Acknowledged");render()}
+}
+function discCard(){
+ const l=S.notes.filter(n=>n.disc).sort((a,b)=>b.disc.at-a.disc.at),p=l.filter(n=>n.disc.state==="sent").length;
+ if(!l.length)return "";
+ return `<div class=card><h2>Discrepancy reports from packaging${p?` · <span style="color:var(--bad)">${p} awaiting review</span>`:""}</h2>${l.map(n=>`<div style="padding:6px 0"><b>${esc(n.no)}</b> · ${esc(n.lorry)} · ${esc(n.date)}${dform(n,"p")}</div>`).join("")}</div>`;
+}
+
+/* ---------- reports ---------- */
+function calc(from,to){
+ const o={},rows=[];G.forEach(g=>o[g]=N((S.open[g]||0)+made(g,d=>d<from)-moved(g,d=>d<from)));
+ let cur=G.reduce((s,g)=>s+o[g],0);
+ for(let d=from,i=0;d<=to&&i<400;d=addD(d,1),i++){
+  const t=ty=>sum(S.prod,p=>p.type===ty&&p.date===d),gr={};let pr=0,mv=0;
+  G.forEach(g=>{gr[g]=made(g,x=>x===d);pr+=gr[g];mv+=moved(g,x=>x===d)});
+  rows.push({d,h:t("harvest"),dc:t("decort"),dr:t("drying"),br:t("brush"),gr,pr:N(pr),op:N(cur),mv:N(mv),cl:N(cur+pr-mv)});cur+=pr-mv;
+ }
+ return{rows,o};
+}
+function rep(){
+ let{from,to}=rp;if(from>to)[from,to]=[to,from];
+ const{rows,o}=calc(from,to),T=k=>N(rows.reduce((s,r)=>s+r[k],0)),TG=g=>N(rows.reduce((s,r)=>s+r.gr[g],0));
+ const body=rows.map(r=>`<tr><td>${r.d}</td><td>${z(r.h)}</td><td>${z(r.dc)}</td><td>${z(r.dr)}</td><td>${z(r.br)}</td>${G.map(g=>`<td>${z(r.gr[g])}</td>`).join("")}<td>${z(r.pr)}</td><td>${f3(r.op)}</td><td>${z(r.mv)}</td><td>${f3(r.cl)}</td></tr>`).join("");
+ const last=rows.length?rows[rows.length-1].cl:0;
+ return head("Reports","Generate reports for your team.")+`<div class="tabs noprint"><button class="btn ${tab==1?"":"sec"}" onclick="tab=1;render()">Daily production report</button><button class="btn ${tab==2?"":"sec"}" onclick="tab=2;render()">Report 2</button></div>`+
+ (tab==2?`<div class=card><h2>Coming soon</h2><p class=mut>The second report will be added once its requirements are confirmed.</p></div>`:
+ `<div class="card noprint"><div class=row><button class="btn sec" onclick="rg('day')">Today</button><button class="btn sec" onclick="rg('week')">This week</button><button class="btn sec" onclick="rg('month')">This month</button><div><label>From</label><input type=date id=rf value="${from}" onchange="rp.from=this.value;render()"></div><div><label>To</label><input type=date id=rt value="${to}" onchange="rp.to=this.value;render()"></div><button class=btn onclick="document.body.classList.remove('pn');window.print()">Print</button><button class="btn sec" onclick="csv()">CSV</button></div></div>
+ <div class="card rpt"><div class=po><b>FibraFlow</b> · Daily production report<br>Period: ${from} to ${to} · Printed ${TODAY}</div><h2>FibraFlow · Daily production report</h2><p class=mut>${from} to ${to} · meters (m) for harvest and decortication, tons (t) for everything else</p>
+ <div class=sc><table><tr><th>Date</th><th>Harvest m</th><th>Decort. m</th><th>Drying t</th><th>Brushed t</th>${G.map(g=>`<th>${g}</th>`).join("")}<th>Graded t</th><th>Opening t</th><th>Dispatched t</th><th>Closing t</th></tr>${body}<tr class=t><td>Total</td><td>${z(T("h"))}</td><td>${z(T("dc"))}</td><td>${z(T("dr"))}</td><td>${z(T("br"))}</td>${G.map(g=>`<td>${z(TG(g))}</td>`).join("")}<td>${z(T("pr"))}</td><td>${rows.length?f3(rows[0].op):"–"}</td><td>${z(T("mv"))}</td><td>${f3(last)}</td></tr></table></div></div>
+ <div class="card rpt"><h2>Fibre summary (tons)</h2><div class=sc><table><tr><th>Grade</th><th>Opening stock</th><th>Produced</th><th>Movement</th><th>Closing stock</th></tr>${G.map(g=>{const p=TG(g),m=moved(g,d=>d>=from&&d<=to);return`<tr><td>${g}</td><td>${f3(o[g])}</td><td>${f3(p)}</td><td>${f3(m)}</td><td><b>${f3(o[g]+p-m)}</b></td></tr>`}).join("")}</table></div></div>`);
+}
+function rg(m){rp.to=TODAY;rp.from=m==="day"?TODAY:m==="week"?mon():TODAY.slice(0,8)+"01";render()}
+async function csv(){
+ let{from,to}=rp;if(from>to)[from,to]=[to,from];
+ const{rows}=calc(from,to),h=["Date","Harvest m","Decort m","Drying t","Brushed t",...G,"Graded t","Opening t","Dispatched t","Closing t"];
+ const txt=[h,...rows.map(r=>[r.d,r.h,r.dc,r.dr,r.br,...G.map(g=>r.gr[g]),r.pr,r.op,r.mv,r.cl])].map(a=>a.join(",")).join("\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/csv"}));a.download=`fibraflow-production-${from}-${to}.csv`;a.click()
+}
+
+/* ---------- team (super admin) ---------- */
+function team(){
+ return head("Team","Create logins and assign people to Production or Packaging.")+
+ `<div class=card><h2>Create a user</h2><div class=row><div><label>Full name</label><input id=u-name maxlength=60></div><div><label>Username</label><input id=u-user maxlength=30 autocomplete=off autocapitalize=none></div><div><label>Password (min. 8 characters)</label><input id=u-pass maxlength=60 autocomplete=off></div><div><label>Team</label><select id=u-role><option value=production>Production</option><option value=packaging>Packaging</option><option value=admin>Super admin</option></select></div><button class=btn onclick="addUser()">Create</button></div></div>
+ <div class=card><h2>Users</h2><div class=sc><table><tr><th>Name</th><th>Username</th><th>Team</th><th></th></tr>${S.users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.username)}</td><td><select style="width:auto;margin:0" onchange="setRole('${esc(u.id)}',this.value)">${["production","packaging","admin"].map(r=>`<option value=${r} ${u.role===r?"selected":""}>${r}</option>`).join("")}</select></td><td><button class="btn sec" onclick="resetPw('${esc(u.id)}')">Reset password</button> <button class="btn x" onclick="rmUser('${esc(u.id)}')">Delete</button></td></tr>`).join("")}</table></div></div>`;
+}
+async function addUser(){const b={name:E("u-name").value,username:E("u-user").value,password:E("u-pass").value,role:E("u-role").value};
+ try{await api("POST","/api/users",b);["u-name","u-user","u-pass"].forEach(i=>E(i).value="");pend=false;toast("User created");await sync();render()}catch(e){toast(e.message)}}
+async function setRole(id,r){try{await api("PUT","/api/users/"+id,{role:r});await sync();toast("Team updated")}catch(e){toast(e.message);render()}}
+async function resetPw(id){const p=prompt("New password for this user (min. 8 characters):");if(!p)return;try{await api("PUT","/api/users/"+id,{password:p});toast("Password reset")}catch(e){toast(e.message)}}
+async function rmUser(id){if(!confirm("Delete this user? They will no longer be able to sign in."))return;try{await api("DELETE","/api/users/"+id);await sync();render();toast("User deleted")}catch(e){toast(e.message)}}
+async function logout(){try{await api("POST","/api/logout")}catch(e){}location.href="/login.html"}
+async function chpw(){const o=prompt("Current password:");if(!o)return;const n=prompt("New password (min. 8 characters):");if(!n)return;try{await api("POST","/api/password",{old:o,new:n});toast("Password changed")}catch(e){toast(e.message)}}
+boot();
+</script></body></html>

@@ -1,0 +1,1 @@
+{"name":"fibraflow","version":"1.1.0","description":"FibraFlow sisal production and stock management (PostgreSQL)","main":"server.js","scripts":{"start":"node server.js"},"dependencies":{"pg":"^8.11.3"},"engines":{"node":">=18"},"license":"UNLICENSED","private":true}
