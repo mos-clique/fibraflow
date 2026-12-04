@@ -53,7 +53,7 @@ const badge=s=>`<span class="b ${esc(s)}">${esc(s)}</span>`;
 
 /* ---------- data ---------- */
 let ME=null,last="";
-async function api(m,u,b){const r=await fetch(u,{method:m,headers:{"Content-Type":"application/json"},credentials:"same-origin",body:b?JSON.stringify(b):undefined});if(r.status===401){location.href="/login.html";throw new Error("Session expired")}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Request failed");return j}
+async function api(m,u,b){const r=await fetch(u,{method:m,headers:{"Content-Type":"application/json"},credentials:"same-origin",body:b?JSON.stringify(b):undefined});if(r.status===402){location.href="/";throw new Error("Service suspended")}if(r.status===401){location.href="/login.html";throw new Error("Session expired")}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Request failed");return j}
 db={collection:c=>({add:async d=>{const r=await api("POST","/api/col/"+c,d);await sync();return r}}),doc:p=>{const[c,i]=p.split("/");return{delete:async()=>{await api("DELETE",`/api/doc/${c}/${i}`);await sync()},set:async d=>{await api("PUT",`/api/doc/${c}/${i}`,d);await sync()},update:async d=>{await api("PATCH",`/api/doc/${c}/${i}`,d);await sync()}}}};
 async function sync(){try{const j=await api("GET","/api/sync"),k=JSON.stringify(j);if(k===last)return;last=k;S.prod=j.prod;S.notes=j.notes;S.pack=j.pack;S.open=j.open||{};S.users=j.users||[];ready=true;refresh()}catch(e){}}
 async function boot(){try{ME=await api("GET","/api/me")}catch(e){return}uid=ME.id;owner=ME.role==="admin";await sync();setInterval(sync,4000)}
