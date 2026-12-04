@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>FibraFlow · Owner control</title>
+<style>
+:root{--bg:#f4f6f1;--card:#fff;--ink:#1d2a1f;--mut:#667366;--line:#dfe5da;--pri:#2f6b3a;--on:#fff;--bad:#b42318;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a14;--card:#1b261e;--ink:#e8efe6;--mut:#9fb0a0;--line:#2c3b2f;--pri:#6fbf7d;--on:#10200f;--bad:#f28b82;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121a14;--card:#1b261e;--ink:#e8efe6;--mut:#9fb0a0;--line:#2c3b2f;--pri:#6fbf7d;--on:#10200f;--bad:#f28b82;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:34px;width:100%;max-width:440px}
+h1{font-size:20px;margin:0 0 4px;color:var(--pri)}p{color:var(--mut);margin:4px 0 16px}label{font-size:12px;color:var(--mut)}
+input,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;margin:6px 0 16px}
+button{border:0;border-radius:8px;padding:11px 16px;font:inherit;font-weight:600;cursor:pointer;background:var(--pri);color:var(--on)}button.r{background:var(--bad);color:#fff}button:disabled{opacity:.6}
+#st{font-weight:700;font-size:18px;margin:4px 0 16px}#e{color:var(--bad);min-height:20px;margin-top:10px}.row{display:flex;gap:10px;flex-wrap:wrap}
+</style></head><body><div class="c"><h1>FibraFlow owner control</h1><p>Suspend or restore the customer’s access. No data is ever deleted.</p>
+<label for="k">Owner key</label><input id="k" type="password" autocomplete="off">
+<div id="s" hidden><div id="st"></div><label for="msg">Message shown to users (optional)</label><textarea id="msg" rows="3" maxlength="300" placeholder="e.g. Your subscription is overdue. Please contact us on …"></textarea>
+<div class="row"><button id="sus" class="r">Suspend service</button><button id="rea">Reactivate service</button></div></div>
+<div class="row"><button id="chk">Check status</button></div><div id="e" role="alert"></div></div>
+<script>
+const $=i=>document.getElementById(i);let last=null;
+async function call(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Request failed");return j}
+function show(j){last=j;$("s").hidden=false;$("st").textContent=j.suspended?"Status: SUSPENDED":"Status: ACTIVE";$("st").style.color=j.suspended?"var(--bad)":"var(--pri)";$("sus").hidden=j.suspended;$("rea").hidden=!j.suspended;if(j.message!=null&&document.activeElement!==$("msg"))$("msg").value=j.message||""}
+async function act(fn){$("e").textContent="";try{show(await fn())}catch(x){$("e").textContent=x.message}}
+$("chk").onclick=()=>act(()=>call("/api/owner/state",{key:$("k").value}));
+$("sus").onclick=()=>{if(!$("sus").dataset.sure){$("sus").dataset.sure=1;$("sus").textContent="Click again to confirm suspension";setTimeout(()=>{delete $("sus").dataset.sure;$("sus").textContent="Suspend service"},4000);return}
+ delete $("sus").dataset.sure;$("sus").textContent="Suspend service";act(()=>call("/api/owner/set",{key:$("k").value,suspended:true,message:$("msg").value}))};
+$("rea").onclick=()=>act(()=>call("/api/owner/set",{key:$("k").value,suspended:false,message:$("msg").value}));
+</script></body></html>
