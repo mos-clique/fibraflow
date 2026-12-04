@@ -18,5 +18,5 @@ button{width:100%;background:var(--pri);color:var(--on);border:0;border-radius:8
 <script>
 document.getElementById("f").onsubmit=async ev=>{ev.preventDefault();const e=document.getElementById("e"),b=document.getElementById("b");e.textContent="";b.disabled=true;
 try{const r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:document.getElementById("u").value,password:document.getElementById("p").value})});
-const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Sign in failed");location.href="/"}catch(x){e.textContent=x.message;b.disabled=false}};
+if(r.status===402){location.reload();return}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Sign in failed");location.href="/"}catch(x){e.textContent=x.message;b.disabled=false}};
 </script></body></html>
