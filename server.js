@@ -18,6 +18,15 @@ const pool = mk(DBURL);
 pool.on("error", e => console.error("Database error:", e.message));
 const q = (sql, p) => pool.query(sql, p);
 const PUB = path.join(__dirname, "public");
+const OWNER_KEY = process.env.OWNER_KEY || "";
+const clientIp = req => (req.headers["x-forwarded-for"] || "").split(",")[0].trim() || req.socket.remoteAddress;
+let svcCache = null, svcAt = 0;
+const getSvc = async () => {
+  if (svcCache && Date.now() - svcAt < 5000) return svcCache;
+  const r = await q("SELECT value FROM settings WHERE key = 'service'");
+  svcCache = r.rows[0] ? r.rows[0].value : {}; svcAt = Date.now(); return svcCache;
+};
+const keyOk = k => OWNER_KEY.length >= 12 && typeof k === "string" && crypto.timingSafeEqual(Buffer.from(sha(k), "hex"), Buffer.from(sha(OWNER_KEY), "hex"));
 
 const rnd = n => crypto.randomBytes(n).toString("hex"), sha = s => crypto.createHash("sha256").update(s).digest("hex");
 const hash = (pw, salt = rnd(16)) => salt + ":" + crypto.scryptSync(pw, salt, 64).toString("hex");
@@ -87,7 +96,33 @@ async function init() {
 async function handle(req, res) {
   const send = (c, o, h = {}) => { res.writeHead(c, { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store", ...h }); res.end(JSON.stringify(o)); };
   const err = (c, m) => send(c, { error: m });
-  const p = new URL(req.url, "http://x").pathname, m = req.method, me = await who(req);
+  const p = new URL(req.url, "http://x").pathname, m = req.method;
+  const page = f => { res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Frame-Options": "DENY" }); return res.end(fs.readFileSync(path.join(PUB, f))); };
+
+  // ---- owner control: only the holder of OWNER_KEY can suspend or reactivate service. No data is ever deleted. ----
+  if (m === "GET" && p === "/owner") return page("owner.html");
+  if (p === "/api/owner/public" && m === "GET") { const v = await getSvc(); return send(200, { suspended: !!v.suspended, message: v.suspended ? v.message || "" : "" }); }
+  if ((p === "/api/owner/state" || p === "/api/owner/set") && m === "POST") {
+    if (!OWNER_KEY) return err(404, "Owner control is not enabled. Set OWNER_KEY on the server.");
+    const ip = "owner:" + clientIp(req), f = fails[ip] || { n: 0, t: Date.now() };
+    if (Date.now() - f.t > 6e5) { f.n = 0; f.t = Date.now(); }
+    if (f.n >= 8) return err(429, "Too many attempts. Please try again later.");
+    const b = await body(req);
+    if (!keyOk(b.key)) { f.n++; fails[ip] = f; return err(401, "Incorrect owner key"); }
+    delete fails[ip];
+    if (p === "/api/owner/set") {
+      const v = { suspended: !!b.suspended, message: String(b.message || "").slice(0, 300), at: Date.now() };
+      await q("INSERT INTO settings (key, value) VALUES ('service', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [JSON.stringify(v)]);
+      svcCache = v; svcAt = Date.now();
+    }
+    const v = await getSvc(); return send(200, { suspended: !!v.suspended, message: v.message || "" });
+  }
+  const svc = await getSvc();
+  if (svc.suspended) {
+    if (m === "GET" && (p === "/" || p === "/login.html")) return page("suspended.html");
+    return send(402, { error: "suspended", message: svc.message || "" });
+  }
+  const me = await who(req);
   if (m === "GET" && (p === "/" || p === "/login.html")) {
     if (p === "/" && !me) { res.writeHead(302, { Location: "/login.html" }); return res.end(); }
     if (p === "/login.html" && me) { res.writeHead(302, { Location: "/" }); return res.end(); }
@@ -98,7 +133,7 @@ async function handle(req, res) {
   if (m !== "GET" && !(req.headers["content-type"] || "").includes("application/json")) return err(415, "JSON required");
 
   if (p === "/api/login" && m === "POST") {
-    const ip = (req.headers["x-forwarded-for"] || "").split(",")[0].trim() || req.socket.remoteAddress, f = fails[ip] || { n: 0, t: Date.now() };
+    const ip = clientIp(req), f = fails[ip] || { n: 0, t: Date.now() };
     if (Date.now() - f.t > 6e5) { f.n = 0; f.t = Date.now(); }
     if (f.n >= 8) return err(429, "Too many attempts. Please try again in a few minutes.");
     const b = await body(req), u = (await q("SELECT * FROM users WHERE username = $1", [String(b.username || "").trim().toLowerCase()])).rows[0];
