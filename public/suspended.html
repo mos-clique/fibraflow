@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>FibraFlow · Service suspended</title>
+<style>
+:root{--bg:#f4f6f1;--card:#fff;--ink:#1d2a1f;--mut:#667366;--line:#dfe5da;--pri:#2f6b3a;--warn:#b45309;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a14;--card:#1b261e;--ink:#e8efe6;--mut:#9fb0a0;--line:#2c3b2f;--pri:#6fbf7d;--warn:#f0a95b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121a14;--card:#1b261e;--ink:#e8efe6;--mut:#9fb0a0;--line:#2c3b2f;--pri:#6fbf7d;--warn:#f0a95b;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:40px 34px;max-width:460px;text-align:center}
+.brand{font-size:28px;font-weight:700;color:var(--pri)}h1{font-size:20px;color:var(--warn);margin:18px 0 8px}p{color:var(--mut);margin:6px 0}#m{color:var(--ink);white-space:pre-wrap}
+</style></head><body><div class="c"><div class="brand">FibraFlow</div><h1>Service temporarily suspended</h1>
+<p id="m">Access to this service is currently paused. Please contact your service provider to restore it.</p>
+<p>Your data is safe and will be available again as soon as the service is reactivated.</p></div>
+<script>fetch("/api/owner/public").then(r=>r.json()).then(j=>{if(j.message)document.getElementById("m").textContent=j.message}).catch(()=>{})</script></body></html>
