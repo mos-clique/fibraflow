@@ -155,9 +155,9 @@ async function handle(req, res) {
     await q("UPDATE users SET pass_hash = $1 WHERE id = $2", [hash(String(b.new)), me.id]); return send(200, { ok: 1 });
   }
   if (p === "/api/sync") {
-    const [a, b, c, s, u] = await Promise.all([q(SEL.prod), q(SEL.notes), q(SEL.pack), q("SELECT value FROM settings WHERE key = 'opening'"),
+    const [a, b, c, s, u] = await Promise.all([q(SEL.prod), q(SEL.notes), q(SEL.pack), q("SELECT key, value FROM settings WHERE key IN ('opening', 'pack_opening')"),
       me.role === "admin" ? q("SELECT id, username, name, role FROM users ORDER BY created_at") : { rows: [] }]);
-    return send(200, { prod: a.rows, notes: b.rows, pack: c.rows, open: s.rows[0] ? s.rows[0].value : {}, users: u.rows });
+    return send(200, { prod: a.rows, notes: b.rows, pack: c.rows, open: (s.rows.find(r => r.key === "opening") || {}).value || {}, packOpen: (s.rows.find(r => r.key === "pack_opening") || {}).value || {}, users: u.rows });
   }
 
   const parts = p.split("/").slice(2);
@@ -214,11 +214,11 @@ async function handle(req, res) {
     }
     return send(200, { id: nid });
   }
-  if (parts[0] === "doc" && c === "settings" && id === "opening" && m === "PUT") {
-    if (!W.settings.includes(me.role)) return err(403, "Not allowed for your team");
+  if (parts[0] === "doc" && c === "settings" && (id === "opening" || id === "pack_opening") && m === "PUT") {
+    if (!(id === "opening" ? W.settings : W.pack).includes(me.role)) return err(403, "Not allowed for your team");
     const b = await body(req), o = {};
     for (const g of GR) { const v = +b[g]; if (!(v >= 0) || !Number.isFinite(v)) return err(400, "Invalid quantity"); o[g] = v; }
-    await q("INSERT INTO settings (key, value) VALUES ('opening', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [JSON.stringify(o)]);
+    await q("INSERT INTO settings (key, value) VALUES ($2, $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [JSON.stringify(o), id]);
     return send(200, { ok: 1 });
   }
   if (parts[0] === "doc" && TABLE[c] && id) {
