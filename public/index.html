@@ -37,7 +37,7 @@ const dd=x=>typeof x.data==="function"?x.data():x.data;
 const LBL={harvest:["Harvest","m"],decort:["Decortication","m"],drying:["Drying (wet fibre)","t"],brush:["Brush room","t"],grade:["Grading","t"]};
 const NAV={admin:[["team","Team"],["pe","Production · Entries"],["ps","Production · Stock & delivery"],["ki","Packaging · Inbox"],["kp","Packaging · Pressing"],["rep","Reports"]],
 production:[["pe","Daily entries"],["ps","Stock & delivery notes"],["rep","Reports"]],packaging:[["ki","Delivery note inbox"],["kp","Pressing & stock"],["rep","Reports"]]};
-let S={prod:[],notes:[],pack:[],members:[],users:[],open:{}},db,user,uid,owner=false,ready=false,view="",date=TODAY,tab=1;
+let S={prod:[],notes:[],pack:[],members:[],users:[],open:{},packOpen:{}},db,user,uid,owner=false,ready=false,view="",date=TODAY,tab=1;
 const mon=()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return iso(d)};
 let rp={from:TODAY.slice(0,8)+"01",to:TODAY};
 const toast=m=>{const t=E("toast");t.textContent=m;t.style.display="block";clearTimeout(t._t);t._t=setTimeout(()=>t.style.display="none",2800)};
@@ -55,7 +55,7 @@ const badge=s=>`<span class="b ${esc(s)}">${esc(s)}</span>`;
 let ME=null,last="";
 async function api(m,u,b){const r=await fetch(u,{method:m,headers:{"Content-Type":"application/json"},credentials:"same-origin",body:b?JSON.stringify(b):undefined});if(r.status===402){location.href="/";throw new Error("Service suspended")}if(r.status===401){location.href="/login.html";throw new Error("Session expired")}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Request failed");return j}
 db={collection:c=>({add:async d=>{const r=await api("POST","/api/col/"+c,d);await sync();return r}}),doc:p=>{const[c,i]=p.split("/");return{delete:async()=>{await api("DELETE",`/api/doc/${c}/${i}`);await sync()},set:async d=>{await api("PUT",`/api/doc/${c}/${i}`,d);await sync()},update:async d=>{await api("PATCH",`/api/doc/${c}/${i}`,d);await sync()}}}};
-async function sync(){try{const j=await api("GET","/api/sync"),k=JSON.stringify(j);if(k===last)return;last=k;S.prod=j.prod;S.notes=j.notes;S.pack=j.pack;S.open=j.open||{};S.users=j.users||[];ready=true;refresh()}catch(e){}}
+async function sync(){try{const j=await api("GET","/api/sync"),k=JSON.stringify(j);if(k===last)return;last=k;S.prod=j.prod;S.notes=j.notes;S.pack=j.pack;S.open=j.open||{};S.packOpen=j.packOpen||{};S.users=j.users||[];ready=true;refresh()}catch(e){}}
 async function boot(){try{ME=await api("GET","/api/me")}catch(e){return}uid=ME.id;owner=ME.role==="admin";await sync();setInterval(sync,4000)}
 let pend=false;
 function refresh(){if(!ready)return;const tt=(NAV[role()]||[]).reduce((s,n)=>s+cn(n[0]),0);if(seen!=null&&tt>seen)toast("New notification – check the menu");seen=tt;const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&a.value){pend=true;return}render()}
@@ -133,12 +133,14 @@ async function receive(id){
  if(await put(()=>db.doc("notes/"+id).update({status:ok?"verified":"discrepancy",receipt:{actual:a,remark:E("m-"+id).value.slice(0,120),date:TODAY,by:uid}}))){pend=false;toast(ok?"Matches the delivery note":"Saved with discrepancy")}
 }
 function kp(){
- const rec=g=>N(S.notes.reduce((s,n)=>s+(((n.receipt||{}).actual||{})[g]||0),0)*1000),pk=g=>sum(S.pack,p=>p.grade===g),list=[...S.pack].sort((a,b)=>b.at-a.at).slice(0,40);
+ const po=g=>N((S.packOpen||{})[g]||0),rec=g=>N(S.notes.reduce((s,n)=>s+(((n.receipt||{}).actual||{})[g]||0),0)*1000),pk=g=>sum(S.pack,p=>p.grade===g),list=[...S.pack].sort((a,b)=>b.at-a.at).slice(0,40);
  return head("Pressing & stock","Record pressed and packaged fibre available for sale.")+
- `<div class=card><h2>Stock (kg)</h2><div class=sc><table><tr><th>Grade</th><th>Received</th><th>Awaiting pressing</th><th>Available for sale</th></tr>${G.map(g=>`<tr><td>${g}</td><td>${rec(g).toLocaleString()}</td><td>${Math.max(0,N(rec(g)-pk(g))).toLocaleString()}</td><td><b>${pk(g).toLocaleString()}</b></td></tr>`).join("")}</table></div></div>
+ `<div class=card><h2>Stock (kg)</h2><div class=sc><table><tr><th>Grade</th><th>Opening stock</th><th>Received</th><th>Awaiting pressing</th><th>Pressed &amp; packaged</th><th>Available for sale</th></tr>${G.map(g=>`<tr><td>${g}</td><td>${po(g).toLocaleString()}</td><td>${rec(g).toLocaleString()}</td><td>${Math.max(0,N(rec(g)-pk(g))).toLocaleString()}</td><td>${pk(g).toLocaleString()}</td><td><b>${N(po(g)+pk(g)).toLocaleString()}</b></td></tr>`).join("")}</table></div><p class=mut style="margin:10px 0 0">Available for sale = opening stock + pressed &amp; packaged.</p></div>
+ <div class=card><h2>Opening stock (kg)</h2><p class=mut>Pressed and packaged stock your team already held before you began using FibraFlow.</p><div class=row>${G.map(g=>`<div><label>${g}</label><input id="po-${g}" type=number min=0 step=any value="${po(g)}"></div>`).join("")}<button class="btn sec" onclick="savePackOpen()">Save</button></div></div>
  <div class=card><h2>Add pressed & packaged stock</h2><div class=row><div><label>Date</label><input id=k-date type=date value="${TODAY}"></div><div><label>Grade</label><select id=k-grade>${G.map(g=>`<option>${g}</option>`).join("")}</select></div><div><label>Quantity (kg)</label><input id=k-kg type=number min=0 step=any></div><button class=btn onclick="addPack()">Save</button></div></div>
  <div class=card><h2>Recent entries</h2>${list.length?`<div class=sc><table><tr><th>Date</th><th>Grade</th><th>Kg</th><th></th></tr>${list.map(p=>`<tr><td>${esc(p.date)}</td><td style="text-align:right">${esc(p.grade)}</td><td>${p.qty.toLocaleString()}</td><td><button class="btn x" onclick="del('pack','${esc(p.id)}')">Delete</button></td></tr>`).join("")}</table></div>`:"<p class=mut>No entries yet.</p>"}</div>`;
 }
+const savePackOpen=async()=>{const o={};for(const g of G){const v=N(E("po-"+g).value);if(v<0)return toast("Quantities cannot be negative");o[g]=v}if(await put(()=>db.doc("settings/pack_opening").set(o))){pend=false;toast("Opening stock saved");render()}};
 async function addPack(){const q=+E("k-kg").value;if(!(q>0))return toast("Enter kilograms above zero");
  if(await put(()=>db.collection("pack").add({date:E("k-date").value||TODAY,grade:E("k-grade").value,qty:q,by:uid,at:Date.now()}))){pend=false;toast("Saved");render()}}
 
