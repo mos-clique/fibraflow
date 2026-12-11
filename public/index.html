@@ -35,9 +35,9 @@ const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice
 const addD=(s,n)=>{const d=new Date(s+"T00:00:00");d.setDate(d.getDate()+n);return iso(d)};
 const dd=x=>typeof x.data==="function"?x.data():x.data;
 const LBL={harvest:["Harvest","m"],decort:["Decortication","m"],drying:["Drying (wet fibre)","t"],brush:["Brush room","t"],grade:["Grading","t"]};
-const NAV={admin:[["team","Team"],["pe","Production · Entries"],["ps","Production · Stock & delivery"],["ki","Packaging · Inbox"],["kp","Packaging · Pressing"],["rep","Reports"]],
-production:[["pe","Daily entries"],["ps","Stock & delivery notes"],["rep","Reports"]],packaging:[["ki","Delivery note inbox"],["kp","Pressing & stock"],["rep","Reports"]]};
-let S={prod:[],notes:[],pack:[],members:[],users:[],open:{},packOpen:{}},db,user,uid,owner=false,ready=false,view="",date=TODAY,tab=1;
+const NAV={admin:[["team","Team"],["pe","Production · Entries"],["ps","Production · Stock & delivery"],["ki","Packaging · Inbox"],["kp","Packaging · Pressing"],["ks","Packaging · Sales"],["rep","Reports"]],
+production:[["pe","Daily entries"],["ps","Stock & delivery notes"],["rep","Reports"]],packaging:[["ki","Delivery note inbox"],["kp","Pressing & stock"],["ks","Sales"],["rep","Reports"]]};
+let S={prod:[],notes:[],pack:[],members:[],users:[],open:{},packOpen:{},sales:[]},db,user,uid,owner=false,ready=false,view="",date=TODAY,tab=1;
 const mon=()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return iso(d)};
 let rp={from:TODAY.slice(0,8)+"01",to:TODAY};
 const toast=m=>{const t=E("toast");t.textContent=m;t.style.display="block";clearTimeout(t._t);t._t=setTimeout(()=>t.style.display="none",2800)};
@@ -55,7 +55,7 @@ const badge=s=>`<span class="b ${esc(s)}">${esc(s)}</span>`;
 let ME=null,last="";
 async function api(m,u,b){const r=await fetch(u,{method:m,headers:{"Content-Type":"application/json"},credentials:"same-origin",body:b?JSON.stringify(b):undefined});if(r.status===402){location.href="/";throw new Error("Service suspended")}if(r.status===401){location.href="/login.html";throw new Error("Session expired")}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Request failed");return j}
 db={collection:c=>({add:async d=>{const r=await api("POST","/api/col/"+c,d);await sync();return r}}),doc:p=>{const[c,i]=p.split("/");return{delete:async()=>{await api("DELETE",`/api/doc/${c}/${i}`);await sync()},set:async d=>{await api("PUT",`/api/doc/${c}/${i}`,d);await sync()},update:async d=>{await api("PATCH",`/api/doc/${c}/${i}`,d);await sync()}}}};
-async function sync(){try{const j=await api("GET","/api/sync"),k=JSON.stringify(j);if(k===last)return;last=k;S.prod=j.prod;S.notes=j.notes;S.pack=j.pack;S.open=j.open||{};S.packOpen=j.packOpen||{};S.users=j.users||[];ready=true;refresh()}catch(e){}}
+async function sync(){try{const j=await api("GET","/api/sync"),k=JSON.stringify(j);if(k===last)return;last=k;S.prod=j.prod;S.notes=j.notes;S.pack=j.pack;S.open=j.open||{};S.packOpen=j.packOpen||{};S.sales=j.sales||[];S.users=j.users||[];ready=true;refresh()}catch(e){}}
 async function boot(){try{ME=await api("GET","/api/me")}catch(e){return}uid=ME.id;owner=ME.role==="admin";await sync();setInterval(sync,4000)}
 let pend=false;
 function refresh(){if(!ready)return;const tt=(NAV[role()]||[]).reduce((s,n)=>s+cn(n[0]),0);if(seen!=null&&tt>seen)toast("New notification – check the menu");seen=tt;const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&a.value){pend=true;return}render()}
@@ -70,7 +70,7 @@ function render(){
  const r=role(),m=document.querySelector("main");
  if(!r){document.getElementById("app").innerHTML=`<main><div class=card style="max-width:520px;margin:60px auto"><div class=brand>FibraFlow</div><h2>Awaiting assignment</h2><p>You’re signed in, but the super admin hasn’t assigned you to the Production or Packaging team yet. Please ask them to add you, then reopen this page.</p></div></main>`;return}
  const nav=NAV[r];if(!nav.some(n=>n[0]===view))view=nav[0][0];
- const P={team,pe,ps,ki,kp,rep}[view];
+ const P={team,pe,ps,ki,kp,ks,rep}[view];
  document.getElementById("app").innerHTML=`<aside><div class=brand>FibraFlow</div><div class=sub>Sisal management · ${r==="admin"?"Super admin":r[0].toUpperCase()+r.slice(1)+" team"}</div>${nav.map(n=>`<button class="${n[0]===view?"on":""}" onclick="go('${n[0]}')">${n[1]}${cnt(n[0])}</button>`).join("")}<div class=me><b>${esc(ME.name)}</b><br><a href=# onclick="chpw();return false">Change password</a> · <a href=# onclick="logout();return false">Sign out</a></div></aside><main>${P()}</main>`;
  if(view==="team")names();
 }
@@ -135,7 +135,7 @@ async function receive(id){
 function kp(){
  const po=g=>N((S.packOpen||{})[g]||0),rec=g=>N(S.notes.reduce((s,n)=>s+(((n.receipt||{}).actual||{})[g]||0),0)*1000),pk=g=>sum(S.pack,p=>p.grade===g),list=[...S.pack].sort((a,b)=>b.at-a.at).slice(0,40);
  return head("Pressing & stock","Record pressed and packaged fibre available for sale.")+
- `<div class=card><h2>Stock (kg)</h2><div class=sc><table><tr><th>Grade</th><th>Opening stock</th><th>Received</th><th>Awaiting pressing</th><th>Pressed &amp; packaged</th><th>Available for sale</th></tr>${G.map(g=>`<tr><td>${g}</td><td>${po(g).toLocaleString()}</td><td>${rec(g).toLocaleString()}</td><td>${Math.max(0,N(rec(g)-pk(g))).toLocaleString()}</td><td>${pk(g).toLocaleString()}</td><td><b>${N(po(g)+pk(g)).toLocaleString()}</b></td></tr>`).join("")}</table></div><p class=mut style="margin:10px 0 0">Available for sale = opening stock + pressed &amp; packaged.</p></div>
+ `<div class=card><h2>Stock (kg)</h2><div class=sc><table><tr><th>Grade</th><th>Opening stock</th><th>Received</th><th>Awaiting pressing</th><th>Pressed &amp; packaged</th><th>Sold</th><th>Available for sale</th></tr>${G.map(g=>`<tr><td>${g}</td><td>${po(g).toLocaleString()}</td><td>${rec(g).toLocaleString()}</td><td>${Math.max(0,N(rec(g)-pk(g))).toLocaleString()}</td><td>${pk(g).toLocaleString()}</td><td>${soldKg(g).toLocaleString()}</td><td><b>${avail(g).toLocaleString()}</b></td></tr>`).join("")}</table></div><p class=mut style="margin:10px 0 0">Available for sale = opening stock + pressed &amp; packaged − sold.</p></div>
  <div class=card><h2>Opening stock (kg)</h2><p class=mut>Pressed and packaged stock your team already held before you began using FibraFlow.</p><div class=row>${G.map(g=>`<div><label>${g}</label><input id="po-${g}" type=number min=0 step=any value="${po(g)}"></div>`).join("")}<button class="btn sec" onclick="savePackOpen()">Save</button></div></div>
  <div class=card><h2>Add pressed & packaged stock</h2><div class=row><div><label>Date</label><input id=k-date type=date value="${TODAY}"></div><div><label>Grade</label><select id=k-grade>${G.map(g=>`<option>${g}</option>`).join("")}</select></div><div><label>Quantity (kg)</label><input id=k-kg type=number min=0 step=any></div><button class=btn onclick="addPack()">Save</button></div></div>
  <div class=card><h2>Recent entries</h2>${list.length?`<div class=sc><table><tr><th>Date</th><th>Grade</th><th>Kg</th><th></th></tr>${list.map(p=>`<tr><td>${esc(p.date)}</td><td style="text-align:right">${esc(p.grade)}</td><td>${p.qty.toLocaleString()}</td><td><button class="btn x" onclick="del('pack','${esc(p.id)}')">Delete</button></td></tr>`).join("")}</table></div>`:"<p class=mut>No entries yet.</p>"}</div>`;
@@ -178,6 +178,43 @@ function discCard(){
  return `<div class=card><h2>Discrepancy reports from packaging${p?` · <span style="color:var(--bad)">${p} awaiting review</span>`:""}</h2>${l.map(n=>`<div style="padding:6px 0"><b>${esc(n.no)}</b> · ${esc(n.lorry)} · ${esc(n.date)}${dform(n,"p")}</div>`).join("")}</div>`;
 }
 
+/* ---------- sales ---------- */
+const CUR="TZS",M=x=>(+x||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),R2=x=>Math.round(x*100)/100;
+const soldKg=g=>sum(S.sales||[],s=>s.grade===g),avail=g=>N(N((S.packOpen||{})[g]||0)+sum(S.pack,p=>p.grade===g)-soldKg(g));
+function ks(){
+ const list=[...S.sales].sort((a,b)=>b.at-a.at).slice(0,50);
+ return head("Sales","Record goods sold from your pressed and packaged stock.")+
+ `<div class=card><h2>Available for sale (kg)</h2><div class=sc><table><tr><th>Grade</th><th>Available</th></tr>${G.map(g=>`<tr><td>${g}</td><td><b>${avail(g).toLocaleString()}</b></td></tr>`).join("")}</table></div></div>
+ <div class=card><h2>New sale</h2><div class=row><div><label>Date</label><input id=s-date type=date value="${TODAY}"></div><div><label>Grade</label><select id=s-grade onchange="salePrev()">${G.map(g=>`<option>${g}</option>`).join("")}</select></div><div><label>Quantity (kg)</label><input id=s-kg type=number min=0 step=any oninput="salePrev()"></div><div><label>Price per kg (${CUR})</label><input id=s-price type=number min=0 step=any oninput="salePrev()"></div><div><label>Buyer (optional)</label><input id=s-buyer maxlength=60></div><button class=btn onclick="addSale()">Record sale</button></div><p id=s-prev class=mut style="margin:10px 0 0"></p></div>
+ <div class=card><h2>Recent sales</h2>${list.length?`<div class=sc><table><tr><th>Date</th><th>Grade</th><th>Kg</th><th>Price/kg</th><th>Total (${CUR})</th><th>Buyer</th><th></th></tr>${list.map(s=>`<tr><td>${esc(s.date)}</td><td style="text-align:right">${esc(s.grade)}</td><td>${s.qty.toLocaleString()}</td><td>${M(s.price)}</td><td><b>${M(s.total)}</b></td><td>${esc(s.buyer||"")}</td><td><button class="btn x" onclick="del('sales','${esc(s.id)}')">Delete</button></td></tr>`).join("")}</table></div>`:"<p class=mut>No sales recorded yet.</p>"}</div>`;
+}
+function salePrev(){const g=E("s-grade").value,k=+E("s-kg").value||0,p=+E("s-price").value||0;E("s-prev").textContent=`Available: ${avail(g).toLocaleString()} kg${k&&p?` · Sale total: ${CUR} ${M(k*p)}`:""}`}
+async function addSale(){
+ const g=E("s-grade").value,qty=+E("s-kg").value,price=+E("s-price").value;
+ if(!(qty>0))return toast("Enter the quantity in kg");if(!(price>0))return toast("Enter the price per kg");
+ if(qty>avail(g)+1e-9)return toast("Only "+avail(g).toLocaleString()+" kg of "+g+" is available");
+ if(await put(()=>db.collection("sales").add({date:E("s-date").value||TODAY,grade:g,qty,price,buyer:E("s-buyer").value.trim().slice(0,60),by:uid,at:Date.now()}))){pend=false;toast("Sale recorded");render()}
+}
+function flt(from,to){return `<div class="card noprint"><div class=row><button class="btn sec" onclick="rg('day')">Today</button><button class="btn sec" onclick="rg('week')">This week</button><button class="btn sec" onclick="rg('month')">This month</button><div><label>From</label><input type=date value="${from}" onchange="rp.from=this.value;render()"></div><div><label>To</label><input type=date value="${to}" onchange="rp.to=this.value;render()"></div><button class=btn onclick="document.body.classList.remove('pn');window.print()">Print</button><button class="btn sec" onclick="csv()">CSV</button></div></div>`}
+function salesData(from,to){
+ const L=S.sales.filter(s=>s.date>=from&&s.date<=to).sort((a,b)=>a.date.localeCompare(b.date)||a.at-b.at),days={},gs={};
+ G.forEach(g=>gs[g]={kg:0,rev:0});
+ L.forEach(s=>{const d=days[s.date]||(days[s.date]={kg:{},tot:0,rev:0});d.kg[s.grade]=N((d.kg[s.grade]||0)+s.qty);d.tot=N(d.tot+s.qty);d.rev=R2(d.rev+s.total);gs[s.grade].kg=N(gs[s.grade].kg+s.qty);gs[s.grade].rev=R2(gs[s.grade].rev+s.total)});
+ return{L,days,gs,tk:N(L.reduce((a,s)=>a+s.qty,0)),tr:R2(L.reduce((a,s)=>a+s.total,0))};
+}
+function salesRep(from,to){
+ const{L,days,gs,tk,tr}=salesData(from,to),ds=Object.keys(days).sort();
+ return `<div class="card rpt"><div class=po><b>FibraFlow</b> · Sales report<br>Period: ${from} to ${to} · Printed ${TODAY}</div><h2>FibraFlow · Sales report</h2><p class=mut>${from} to ${to} · quantities in kg · amounts in ${CUR}</p>
+ <div class=sc><table><tr><th>Date</th>${G.map(g=>`<th>${g} kg</th>`).join("")}<th>Total kg</th><th>Revenue</th></tr>${ds.map(d=>`<tr><td>${d}</td>${G.map(g=>`<td>${days[d].kg[g]?days[d].kg[g].toLocaleString():"–"}</td>`).join("")}<td>${days[d].tot.toLocaleString()}</td><td>${M(days[d].rev)}</td></tr>`).join("")||`<tr><td colspan=${G.length+3} style="text-align:center" class=mut>No sales in this period.</td></tr>`}<tr class=t><td>Total</td>${G.map(g=>`<td>${gs[g].kg?gs[g].kg.toLocaleString():"–"}</td>`).join("")}<td>${tk.toLocaleString()}</td><td>${M(tr)}</td></tr></table></div></div>
+ <div class="card rpt"><h2>Summary by grade</h2><div class=sc><table><tr><th>Grade</th><th>Kg sold</th><th>Revenue (${CUR})</th><th>Average price/kg</th></tr>${G.map(g=>`<tr><td>${g}</td><td>${gs[g].kg.toLocaleString()}</td><td>${M(gs[g].rev)}</td><td>${gs[g].kg?M(gs[g].rev/gs[g].kg):"–"}</td></tr>`).join("")}<tr class=t><td>All grades</td><td>${tk.toLocaleString()}</td><td>${M(tr)}</td><td>${tk?M(tr/tk):"–"}</td></tr></table></div></div>
+ <div class="card rpt"><h2>Sales details</h2>${L.length?`<div class=sc><table><tr><th>Date</th><th>Grade</th><th>Kg</th><th>Price/kg</th><th>Total</th><th>Buyer</th></tr>${L.map(s=>`<tr><td>${esc(s.date)}</td><td style="text-align:right">${esc(s.grade)}</td><td>${s.qty.toLocaleString()}</td><td>${M(s.price)}</td><td>${M(s.total)}</td><td>${esc(s.buyer||"")}</td></tr>`).join("")}</table></div>`:"<p class=mut>No sales in this period.</p>"}</div>`;
+}
+function salesCsv(from,to){
+ const{L}=salesData(from,to),q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+ const txt=[["Date","Grade","Kg","Price per kg","Total","Buyer"],...L.map(s=>[s.date,s.grade,s.qty,s.price,s.total,s.buyer||""])].map(r=>r.map(q).join(",")).join("\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/csv"}));a.download=`fibraflow-sales-${from}-${to}.csv`;a.click();
+}
+
 /* ---------- reports ---------- */
 function calc(from,to){
  const o={},rows=[];G.forEach(g=>o[g]=N((S.open[g]||0)+made(g,d=>d<from)-moved(g,d=>d<from)));
@@ -194,8 +231,8 @@ function rep(){
  const{rows,o}=calc(from,to),T=k=>N(rows.reduce((s,r)=>s+r[k],0)),TG=g=>N(rows.reduce((s,r)=>s+r.gr[g],0));
  const body=rows.map(r=>`<tr><td>${r.d}</td><td>${z(r.h)}</td><td>${z(r.dc)}</td><td>${z(r.dr)}</td><td>${z(r.br)}</td>${G.map(g=>`<td>${z(r.gr[g])}</td>`).join("")}<td>${z(r.pr)}</td><td>${f3(r.op)}</td><td>${z(r.mv)}</td><td>${f3(r.cl)}</td></tr>`).join("");
  const last=rows.length?rows[rows.length-1].cl:0;
- return head("Reports","Generate reports for your team.")+`<div class="tabs noprint"><button class="btn ${tab==1?"":"sec"}" onclick="tab=1;render()">Daily production report</button><button class="btn ${tab==2?"":"sec"}" onclick="tab=2;render()">Report 2</button></div>`+
- (tab==2?`<div class=card><h2>Coming soon</h2><p class=mut>The second report will be added once its requirements are confirmed.</p></div>`:
+ return head("Reports","Generate reports for your team.")+`<div class="tabs noprint"><button class="btn ${tab==1?"":"sec"}" onclick="tab=1;render()">Daily production report</button>${role()==="production"?"":`<button class="btn ${tab==2?"":"sec"}" onclick="tab=2;render()">Sales report</button>`}</div>`+
+ (tab==2&&role()!=="production"?flt(from,to)+salesRep(from,to):
  `<div class="card noprint"><div class=row><button class="btn sec" onclick="rg('day')">Today</button><button class="btn sec" onclick="rg('week')">This week</button><button class="btn sec" onclick="rg('month')">This month</button><div><label>From</label><input type=date id=rf value="${from}" onchange="rp.from=this.value;render()"></div><div><label>To</label><input type=date id=rt value="${to}" onchange="rp.to=this.value;render()"></div><button class=btn onclick="document.body.classList.remove('pn');window.print()">Print</button><button class="btn sec" onclick="csv()">CSV</button></div></div>
  <div class="card rpt"><div class=po><b>FibraFlow</b> · Daily production report<br>Period: ${from} to ${to} · Printed ${TODAY}</div><h2>FibraFlow · Daily production report</h2><p class=mut>${from} to ${to} · meters (m) for harvest and decortication, tons (t) for everything else</p>
  <div class=sc><table><tr><th>Date</th><th>Harvest m</th><th>Decort. m</th><th>Drying t</th><th>Brushed t</th>${G.map(g=>`<th>${g}</th>`).join("")}<th>Graded t</th><th>Opening t</th><th>Dispatched t</th><th>Closing t</th></tr>${body}<tr class=t><td>Total</td><td>${z(T("h"))}</td><td>${z(T("dc"))}</td><td>${z(T("dr"))}</td><td>${z(T("br"))}</td>${G.map(g=>`<td>${z(TG(g))}</td>`).join("")}<td>${z(T("pr"))}</td><td>${rows.length?f3(rows[0].op):"–"}</td><td>${z(T("mv"))}</td><td>${f3(last)}</td></tr></table></div></div>
@@ -204,6 +241,7 @@ function rep(){
 function rg(m){rp.to=TODAY;rp.from=m==="day"?TODAY:m==="week"?mon():TODAY.slice(0,8)+"01";render()}
 async function csv(){
  let{from,to}=rp;if(from>to)[from,to]=[to,from];
+ if(tab==2&&role()!=="production")return salesCsv(from,to);
  const{rows}=calc(from,to),h=["Date","Harvest m","Decort m","Drying t","Brushed t",...G,"Graded t","Opening t","Dispatched t","Closing t"];
  const txt=[h,...rows.map(r=>[r.d,r.h,r.dc,r.dr,r.br,...G.map(g=>r.gr[g]),r.pr,r.op,r.mv,r.cl])].map(a=>a.join(",")).join("\n");
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/csv"}));a.download=`fibraflow-production-${from}-${to}.csv`;a.click()
