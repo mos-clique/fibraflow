@@ -53,6 +53,10 @@ CREATE TABLE IF NOT EXISTS delivery_notes (
 CREATE TABLE IF NOT EXISTS packaging_entries (
   id text PRIMARY KEY, entry_date date NOT NULL, grade text NOT NULL, kg numeric(14,3) NOT NULL CHECK (kg > 0),
   created_by text, created_at bigint NOT NULL);
+CREATE TABLE IF NOT EXISTS sales (
+  id text PRIMARY KEY, sale_date date NOT NULL, grade text NOT NULL,
+  kg numeric(14,3) NOT NULL CHECK (kg > 0), price numeric(14,2) NOT NULL CHECK (price > 0),
+  total numeric(18,2) NOT NULL, buyer text, created_by text, created_at bigint NOT NULL);
 CREATE TABLE IF NOT EXISTS settings (key text PRIMARY KEY, value jsonb NOT NULL);`;
 
 // these give the browser the same field names the workspace already uses
@@ -61,10 +65,11 @@ const SEL = {
   notes: "SELECT id, note_no AS no, to_char(note_date,'YYYY-MM-DD') AS date, lorry, driver, items, total::float8 AS total, status, receipt, discrepancy AS disc, created_by AS by, created_at::float8 AS at FROM delivery_notes ORDER BY created_at",
   pack: "SELECT id, to_char(entry_date,'YYYY-MM-DD') AS date, grade, kg::float8 AS qty, created_by AS by, created_at::float8 AS at FROM packaging_entries ORDER BY created_at"
 };
-const TABLE = { prod: "production_entries", notes: "delivery_notes", pack: "packaging_entries" };
+const TABLE = { prod: "production_entries", notes: "delivery_notes", pack: "packaging_entries", sales: "sales" };
+SEL.sales = "SELECT id, to_char(sale_date,'YYYY-MM-DD') AS date, grade, kg::float8 AS qty, price::float8 AS price, total::float8 AS total, buyer, created_by AS by, created_at::float8 AS at FROM sales ORDER BY created_at";
 
 const ROLES = ["admin", "production", "packaging"], TYPES = ["harvest", "decort", "drying", "brush", "grade"], GR = ["UG", "SSUG", "UF", "TOW"];
-const W = { prod: ["production", "admin"], pack: ["packaging", "admin"], notes: ["production", "admin"], settings: ["production", "admin"] };
+const W = { prod: ["production", "admin"], pack: ["packaging", "admin"], notes: ["production", "admin"], settings: ["production", "admin"], sales: ["packaging", "admin"] };
 const fails = {}, isObj = o => o && typeof o === "object" && !Array.isArray(o), isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s));
 const cookie = req => { const m = /(?:^|; )ff=([a-f0-9]+)/.exec(req.headers.cookie || ""); return m && m[1]; };
 const who = async req => {
@@ -155,9 +160,10 @@ async function handle(req, res) {
     await q("UPDATE users SET pass_hash = $1 WHERE id = $2", [hash(String(b.new)), me.id]); return send(200, { ok: 1 });
   }
   if (p === "/api/sync") {
-    const [a, b, c, s, u] = await Promise.all([q(SEL.prod), q(SEL.notes), q(SEL.pack), q("SELECT key, value FROM settings WHERE key IN ('opening', 'pack_opening')"),
-      me.role === "admin" ? q("SELECT id, username, name, role FROM users ORDER BY created_at") : { rows: [] }]);
-    return send(200, { prod: a.rows, notes: b.rows, pack: c.rows, open: (s.rows.find(r => r.key === "opening") || {}).value || {}, packOpen: (s.rows.find(r => r.key === "pack_opening") || {}).value || {}, users: u.rows });
+    const [a, b, c, s, u, sl] = await Promise.all([q(SEL.prod), q(SEL.notes), q(SEL.pack), q("SELECT key, value FROM settings WHERE key IN ('opening', 'pack_opening')"),
+      me.role === "admin" ? q("SELECT id, username, name, role FROM users ORDER BY created_at") : { rows: [] },
+      me.role === "production" ? { rows: [] } : q(SEL.sales)]);
+    return send(200, { prod: a.rows, notes: b.rows, pack: c.rows, open: (s.rows.find(r => r.key === "opening") || {}).value || {}, packOpen: (s.rows.find(r => r.key === "pack_opening") || {}).value || {}, users: u.rows, sales: sl.rows });
   }
 
   const parts = p.split("/").slice(2);
@@ -201,6 +207,16 @@ async function handle(req, res) {
       if (b.type === "grade" && !GR.includes(b.grade)) return err(400, "Invalid grade");
       await q("INSERT INTO production_entries (id, entry_date, type, qty, grade, ref, note, created_by, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
         [nid, b.date, b.type, b.qty, b.type === "grade" ? b.grade : null, b.type === "decort" ? String(b.ref || "").slice(0, 40) : null, b.note ? String(b.note).slice(0, 60) : null, me.id, at]);
+    } else if (c === "sales") {
+      const qty = +b.qty, price = +b.price;
+      if (!isDate(b.date) || !GR.includes(b.grade) || !(Number.isFinite(qty) && qty > 0) || !(Number.isFinite(price) && price > 0)) return err(400, "Enter a date, grade, quantity and price above zero");
+      const po = await q("SELECT value FROM settings WHERE key = 'pack_opening'"), op = po.rows[0] ? +po.rows[0].value[b.grade] || 0 : 0;
+      const pk = +(await q("SELECT COALESCE(SUM(kg),0) AS s FROM packaging_entries WHERE grade = $1", [b.grade])).rows[0].s;
+      const sd = +(await q("SELECT COALESCE(SUM(kg),0) AS s FROM sales WHERE grade = $1", [b.grade])).rows[0].s;
+      const avail = Math.round((op + pk - sd) * 1000) / 1000;
+      if (qty > avail + 1e-9) return err(400, `Only ${avail} kg of ${b.grade} is available for sale`);
+      await q("INSERT INTO sales (id, sale_date, grade, kg, price, total, buyer, created_by, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+        [nid, b.date, b.grade, qty, price, Math.round(qty * price * 100) / 100, b.buyer ? String(b.buyer).slice(0, 60) : null, me.id, at]);
     } else if (c === "pack") {
       if (!isDate(b.date) || !GR.includes(b.grade) || !(Number.isFinite(b.qty) && b.qty > 0)) return err(400, "Invalid entry");
       await q("INSERT INTO packaging_entries (id, entry_date, grade, kg, created_by, created_at) VALUES ($1,$2,$3,$4,$5,$6)", [nid, b.date, b.grade, b.qty, me.id, at]);
